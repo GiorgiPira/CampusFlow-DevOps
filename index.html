@@ -1,0 +1,54 @@
+<!-- First I will create the HTML structure and later add CSS styling inside the HTML file, 
+following my Professor's (ms Mariana's) example on the header calculator-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CampusFlow</title>
+</head>
+<body>
+    <main>
+        <h1>CampusFlow</h1>
+        <p>Plan your event and estimate its revenue, expenses and profit.</p>
+
+        <section>
+            <h2>Event details</h2>
+
+            <form id="event-form">
+                <div class="fields">
+                    <label>Registered attendees
+                        <input id="attendees" name="attendees" type="number" min="0" max="100000" step="1" value="80" required>
+                    </label>
+
+                    <label>Ticket price (€)
+                        <input id="ticket" name="ticket" type="number" min="0" max="1000000" step="0.01" value="10" required>
+                    </label>
+
+                    <label>Sponsorship (€)
+                        <input id="sponsor" name="sponsor" type="number" min="0" max="1000000" step="0.01" value="200" required>
+                    </label>
+
+                    <label>Fixed expenses (€)
+                        <input id="fixed" name="fixed" type="number" min="0" max="1000000" step="0.01" value="300" required>
+                    </label>
+
+                    <label>Food per attendee (€)
+                        <input id="food" name="food" type="number" min="0" max="1000000" step="0.01" value="5" required>
+                    </label>
+
+                    <label>No-show rate (%)
+                        <input id="noshow" name="noshow" type="number" min="0" max="100" step="0.01" value="10" required>
+                    </label>
+                </div>
+
+                <button id="calculate" type="submit" disabled>Calculate forecast</button>
+                <button type="reset">Reset</button>
+                <p id="message" role="status">Calculations are not connected yet.</p>
+            </form>
+        </section>
+
+        <footer>CampusFlow · Giorgi Piranishvili</footer>
+    </main>
+</body>
+</html>
