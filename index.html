@@ -1,5 +1,4 @@
-<!-- First I will create the HTML structure and later add CSS styling inside the HTML file, 
-following my Professor's (ms Mariana's) example on the header calculator-->
+<!-- The second part of html file which showcases all of the financial results-->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -46,6 +45,79 @@ following my Professor's (ms Mariana's) example on the header calculator-->
                 <button type="reset">Reset</button>
                 <p id="message" role="status">Calculations are not connected yet.</p>
             </form>
+        </section>
+
+        <!-- Displays the financial results calculated by the C program -->
+        <section id="results" aria-live="polite">
+            <h2>Financial results</h2>
+
+            <table>
+                <tbody>
+                    <tr>
+                        <th>Expected attendance</th>
+                        <td id="attendance">—</td>
+                    </tr>
+
+                    <tr>
+                        <th>Total revenue</th>
+                        <td id="revenue">—</td>
+                    </tr>
+
+                    <tr>
+                        <th>Total expenses</th>
+                        <td id="expenses">—</td>
+                    </tr>
+
+                    <tr>
+                        <th>Expected profit</th>
+                        <td id="profit">—</td>
+                    </tr>
+
+                    <tr>
+                        <th>Profit margin</th>
+                        <td id="margin">—</td>
+                    </tr>
+
+                    <tr>
+                        <th>Break-even attendance</th>
+                        <td id="breakEven">—</td>
+                    </tr>
+
+                    <tr>
+                        <th>Minimum ticket price</th>
+                        <td id="minPrice">—</td>
+                    </tr>
+
+                    <tr>
+                        <th>Event status</th>
+                        <td id="status">—</td>
+                    </tr>
+
+                    <tr>
+                        <th>Financial risk</th>
+                        <td id="risk">—</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <p id="warning" hidden></p>
+        </section>
+
+        <!-- Displays different attendance scenarios -->
+        <section>
+            <h2>Attendance scenarios</h2>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>No-shows</th>
+                        <th>Attendees</th>
+                        <th>Profit</th>
+                    </tr>
+                </thead>
+
+                <tbody id="scenarios"></tbody>
+            </table>
         </section>
 
         <footer>CampusFlow · Giorgi Piranishvili</footer>
