@@ -104,3 +104,31 @@ static Forecast calculateForecast(Event e, double noShow)
     }
     return f;
 }
+
+static int calculateBreakEven(Event e){
+    for (int n = 0; n <= e.registered; n++)
+    {
+        double profit = e.sponsor - e.fixed + n * (e.ticket - e.food);
+        if (profit >= -1e-7) //avoids floating-point rounding errors
+        {
+            return n;
+        }
+    }
+    return -1;
+}
+
+static const char *riskLevel(Event e){
+    Forecast expected = calculateForecast(
+        e, e.noShow
+    );
+    Forecast stress = calculateForecast(
+        e, fmin(100, e.noShow)
+    );
+    if (expected.profit < -1e-7){
+        return "HIGH";
+    }
+    if (stress.profit < -1e-7){
+        return "MODERATE";
+    }
+    return "LOW";
+}
