@@ -213,7 +213,7 @@ static int runTests(void){
     }
 
     printf("%zu/%zu tests passed\n", passed, count);
-    
+
     if(passed == count){
         return 0;
     }
@@ -221,4 +221,65 @@ static int runTests(void){
     return 1;
 }
 
+int main(int argc, char *argv[]){
+    if(argc == 2 && strcmp(argv[1], "--test") == 0){
+        return runTests();
+    }
+    Event e;
+    if(argc != 7 || !parseEvent(argv, &e)){
+        fprintf(stderr, "Error: expected six valid parameters.\n");
+        fprintf(stderr,
+            "Usage: campusflow attendees ticket "
+            "sponsor fixed food noshow\n"
+        );
+        return 1;
+    }
 
+    Forecast f = calculateForecast(e, e.noShow);
+    int breakEven = calculateBreakEven(e);
+    puts("========== CAMPUSFLOW ==========");
+    printf("Registered attendees: %d\n", e.registered);
+    printf("Expected attendance: %d\n", f.attendance);
+    printf("Total revenue: EUR %.2f\n", f.revenue);
+    printf("Total expenses: EUR %.2f\n", f.expenses);
+    printf("Expected profit: EUR %.2f\n", f.profit);
+
+    if(isnan(f.margin)){
+        puts("Profit margin: N/A");
+    }
+    else{
+        printf("Profit margin: %.2f%%\n", f.margin);
+    }
+    if(breakEven < 0){
+        puts("Break-even attendance: Not possible within capacity");
+    }
+    else{
+        printf("Break-even attendance: %d\n", breakEven);
+    }
+    
+    if(e.ticket < e.food && breakEven == 0){
+        puts("Warning: extra attendees reduce profit.");
+    }
+
+    if(isnan(f.minPrice)){
+        puts("Minimum ticket price: N/A");
+    }
+    else{
+        printf("Minimum ticket price: EUR %.2f\n", f.minPrice);
+    }
+
+    if(f.profit > 1e-7){
+        printf("Event status: PROFITABLE\n");
+    }
+    else if(f.profit < -1e-7){
+        printf("Event status: UNPROFITABLE\n");
+    }
+    else{
+        printf("Event status: BREAK-EVEN\n");
+    }
+
+    printf("Financial risk: %s\n", riskLevel(e));
+    simulateScenarios(e);
+
+    return 0;
+}
