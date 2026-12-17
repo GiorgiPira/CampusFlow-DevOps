@@ -1,4 +1,4 @@
-<!-- The second part of html file which showcases all of the financial results-->
+<!-- The complete index html file containing both css and javascript-->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -191,4 +191,96 @@
         <footer>Giorgi Piranishvili</footer>
     </main>
 </body>
+<script>
+    const form = document.getElementById("event-form");
+    const button = document.getElementById("calculate");
+    const message = document.getElementById("message");
+    const scenarios = document.getElementById("scenarios");
+    const warning = document.getElementById("warning");
+
+    const results = {
+        "Expected attendance": "attendance",
+        "Total revenue": "revenue",
+        "Total expenses": "expenses",
+        "Expected profit": "profit",
+        "Profit margin": "margin",
+        "Break-even attendance": "breakEven",
+        "Minimum ticket price": "minPrice",
+        "Event status": "status",
+        "Financial risk": "risk"
+    };
+
+    button.disabled = false;
+    message.textContent = "Enter your event details.";
+
+    function clearResults() {
+        for (const id of Object.values(results)) {
+            document.getElementById(id).textContent = "—";
+        }
+
+        scenarios.replaceChildren();
+        warning.hidden = true;
+        warning.textContent = "";
+    }
+
+    form.addEventListener("submit", async function(event) {
+        event.preventDefault();
+        clearResults();
+        button.disabled = true;
+        message.textContent = "Calculating forecast...";
+        const parameters = new URLSearchParams(new FormData(form));
+
+        try {
+            const response = await fetch("/calculate?" + parameters);
+            const output = await response.text();
+
+            if (!response.ok) {
+                throw new Error(output);
+            }
+            //reading the financial results
+            const lines = output.split("\n");
+            for (const line of lines) {
+                for (const [label, id] of Object.entries(results)) {
+                    if (line.startsWith(label + ":")) {
+                        document.getElementById(id).textContent =
+                            line.substring(label.length + 1).trim();
+                    }
+                }
+                //financial warnings
+                if (line.startsWith("Warning:")) {
+                    warning.textContent = line;
+                    warning.hidden = false;
+                }
+                //attendance scenarios
+                if (/^\s*\d/.test(line) && line.includes("|")) {
+                    const values = line.split("|");
+                    if (values.length === 3) {
+                        const row = document.createElement("tr");
+                        for (const value of values) {
+                            const cell = document.createElement("td");
+                            cell.textContent = value.trim();
+                            row.appendChild(cell);
+                        }
+                        scenarios.appendChild(row);
+                    }
+                }
+            }
+            message.textContent = "Forecast calculated successfully";
+        } catch (error) {
+            message.textContent = "Error: " + error.message;
+        } finally {
+            button.disabled = false;
+        }
+    });
+
+    //resetting the financial results
+    form.addEventListener("reset", function(event) {
+        if (button.disabled) {
+            event.preventDefault();
+            return;
+        }
+        clearResults();
+        message.textContent = "Enter your event details";
+    });
+</script>
 </html>
