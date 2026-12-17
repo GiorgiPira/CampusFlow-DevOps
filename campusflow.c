@@ -134,3 +134,91 @@ static const char *riskLevel(Event e){
     return "LOW";
 }
 
+static void simulateScenarios(Event e){
+    const int offsets[] = {-20, -10, 0, 10, 20};
+    puts("\nAttendance scenarios:");
+    puts("No-show (%) | Attendance | Profit (EUR)");
+
+    for (int i = 0; i < 5; i++){
+        //keepin the no-show rate between 0 and 100
+        double rate = fmax(
+            0, fmin(100, e.noShow + offsets[i])
+        );
+        //calculating financial results for the current scenario
+        Forecast f = calculateForecast(e, rate);
+        //display scenario results
+        printf("%11.2f | %10d | %12.2f\n",rate, f.attendance, f.profit);
+    }
+}
+
+static int closeTo(double a, double b){
+    return fabs(a - b) < 1e-7;
+}
+
+//executes automated unit tests
+static int runTests(void){
+    Event e = {80, 10, 200, 300, 5, 10};
+    Forecast f = calculateForecast(e, e.noShow);
+
+    Event loss = {80, 2, 0, 300, 5, 10};
+    Event equal = {20, 10, 200, 300, 5, 0};
+    Event costly = {80, 2, 400, 300, 5, 0};
+    Event zero = {0, 0, 0, 0, 0, 0};
+    Event small = {10, 10, 0, 300, 5, 0};
+
+    double value;
+
+    struct {
+        const char *name;
+        int passed;
+    } tests[] = {
+        {"Expected attendance", f.attendance == 72},
+        {"Revenue", closeTo(f.revenue, 920)},
+        {"Expenses", closeTo(f.expenses, 660)},
+        {"Profit", closeTo(f.profit, 260)},
+        {"Profit margin", closeTo(f.margin, 260.0 / 920 * 100)},
+        {"Break-even attendance", calculateBreakEven(e) == 20},
+        {"Minimum ticket price", closeTo(f.minPrice, 6.39)},
+
+        {"Loss-making event", calculateForecast(loss, 10).profit < 0},
+        {"Exact break-even", closeTo(calculateForecast(equal, 0).profit, 0)},
+        {"All attendees absent", calculateForecast(e, 100).attendance == 0},
+        {"Zero revenue margin", isnan(calculateForecast(zero, 0).margin)},
+        {"Impossible break-even", calculateBreakEven(small) == -1},
+        {"Sponsorship covers fixed costs", calculateBreakEven(costly) == 0},
+
+        {"Invalid text", !parseNumber("abc", 100, &value)},
+        {"Negative input", !parseNumber("-1", 100, &value)},
+        {"Non-finite input", !parseNumber("nan", 100, &value)},
+        {"Out-of-range input", !parseNumber("101", 100, &value)},
+
+
+        {"Risk assessment", strcmp(riskLevel(loss), "HIGH") == 0}
+    };
+
+    //total number of tests
+    size_t count = sizeof tests / sizeof tests[0];
+    size_t passed = 0;
+
+    //the result of each test
+    for(size_t i = 0; i < count; i++){
+        printf("%s: %s\n",
+            tests[i].passed ? "PASS" : "FAIL",
+            tests[i].name
+        );
+
+        if(tests[i].passed){
+            passed++;
+        }
+    }
+
+    printf("%zu/%zu tests passed\n", passed, count);
+    
+    if(passed == count){
+        return 0;
+    }
+
+    return 1;
+}
+
+
