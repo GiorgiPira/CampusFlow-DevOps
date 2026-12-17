@@ -122,7 +122,8 @@ static const char *riskLevel(Event e){
         e, e.noShow
     );
     Forecast stress = calculateForecast(
-        e, fmin(100, e.noShow)
+        //test profitability with 20 percentage points more no-shows
+        e, fmin(100, e.noShow + 20)
     );
     if (expected.profit < -1e-7){
         return "HIGH";
@@ -132,3 +133,4 @@ static const char *riskLevel(Event e){
     }
     return "LOW";
 }
+
