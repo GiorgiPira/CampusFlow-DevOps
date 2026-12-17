@@ -26,3 +26,17 @@ typedef struct {
     double minPrice;
 
 } Forecast;
+
+//a method that convenrts the 
+//given string into a number and checks if it is valid
+static int parseNumber(const char *text, double max, double *value){
+    char *end;
+    errno = 0;
+    double n = strtod(text, &end);
+    if(end == text || *end != '\0' || errno == ERANGE || !isfinite(n) || n < 0 || n > max){
+        return 0;
+    }
+
+    *value = n;
+    return 1;
+}
