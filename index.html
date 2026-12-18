@@ -1,6 +1,7 @@
 <!-- The complete index html file containing both css and javascript-->
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -14,27 +15,33 @@
         margin: 0;
         padding: 25px;
     }
+
     main {
         max-width: 800px;
         margin: auto;
     }
+
     h1 {
         color: #5eead4;
     }
+
     section {
         background: #1e293b;
         padding: 20px;
         margin-bottom: 20px;
         border-radius: 10px;
     }
+
     .fields {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
         gap: 15px;
     }
+
     label {
         display: block;
     }
+
     input {
         box-sizing: border-box;
         width: 100%;
@@ -45,6 +52,7 @@
         background: #101827;
         color: white;
     }
+
     button {
         padding: 12px 20px;
         margin-top: 20px;
@@ -54,26 +62,61 @@
         border-radius: 5px;
         cursor: pointer;
     }
+
     button:disabled {
         opacity: 0.5;
         cursor: not-allowed;
     }
+
     table {
         width: 100%;
         border-collapse: collapse;
     }
-    th, td {
+
+    th,
+    td {
         padding: 10px;
         text-align: left;
         border-bottom: 1px solid #475569;
     }
-    footer, #message {
+
+    footer,
+    #message {
         color: #94a3b8;
     }
+
     footer {
         text-align: center;
     }
+
+    .currency-settings {
+        margin-top: 20px;
+        padding-top: 15px;
+        border-top: 1px solid #475569;
+    }
+
+    .currency-settings select {
+        box-sizing: border-box;
+        width: 100%;
+        padding: 10px;
+        margin-top: 5px;
+        margin-bottom: 15px;
+        background: #101827;
+        color: white;
+        border: 1px solid #475569;
+        border-radius: 5px;
+    }
+
+    #currency-note {
+        color: #94a3b8;
+        font-size: 13px;
+    }
+
+    #exchange-rate:disabled {
+        opacity: 0.5;
+    }
 </style>
+
 <body>
     <main>
         <h1>CampusFlow</h1>
@@ -85,19 +128,23 @@
             <form id="event-form">
                 <div class="fields">
                     <label>Registered attendees
-                        <input id="attendees" name="attendees" type="number" min="0" max="100000" step="1" value="80" required>
+                        <input id="attendees" name="attendees" type="number" min="0" max="100000" step="1" value="80"
+                            required>
                     </label>
 
                     <label>Ticket price (€)
-                        <input id="ticket" name="ticket" type="number" min="0" max="1000000" step="0.01" value="10" required>
+                        <input id="ticket" name="ticket" type="number" min="0" max="1000000" step="0.01" value="10"
+                            required>
                     </label>
 
                     <label>Sponsorship (€)
-                        <input id="sponsor" name="sponsor" type="number" min="0" max="1000000" step="0.01" value="200" required>
+                        <input id="sponsor" name="sponsor" type="number" min="0" max="1000000" step="0.01" value="200"
+                            required>
                     </label>
 
                     <label>Fixed expenses (€)
-                        <input id="fixed" name="fixed" type="number" min="0" max="1000000" step="0.01" value="300" required>
+                        <input id="fixed" name="fixed" type="number" min="0" max="1000000" step="0.01" value="300"
+                            required>
                     </label>
 
                     <label>Food per attendee (€)
@@ -105,7 +152,8 @@
                     </label>
 
                     <label>No-show rate (%)
-                        <input id="noshow" name="noshow" type="number" min="0" max="100" step="0.01" value="10" required>
+                        <input id="noshow" name="noshow" type="number" min="0" max="100" step="0.01" value="10"
+                            required>
                     </label>
                 </div>
 
@@ -113,6 +161,28 @@
                 <button type="reset">Reset</button>
                 <p id="message" role="status">Calculations are not connected yet.</p>
             </form>
+
+            <div class="currency-settings">
+                <h3>Budget currency</h3>
+
+                <label for="currency">Display currency</label>
+
+                <select id="currency">
+                    <option value="EUR">Euro (EUR)</option>
+                    <option value="GEL">Georgian Lari (GEL)</option>
+                </select>
+
+                <label for="exchange-rate">
+                    Exchange rate (1 EUR in GEL)
+                </label>
+
+                <input id="exchange-rate" type="number" min="0.000001" max="1000000" step="any"
+                    placeholder="Example: 3.10" disabled>
+
+                <p id="currency-note">
+                    Financial results are displayed in euros.
+                </p>
+            </div>
         </section>
 
         <!-- Displays the financial results calculated by the C program -->
@@ -180,7 +250,7 @@
                     <tr>
                         <th>No-shows</th>
                         <th>Attendees</th>
-                        <th>Profit</th>
+                        <th id="scenario-profit-heading">Profit (EUR)</th>
                     </tr>
                 </thead>
 
@@ -191,12 +261,17 @@
         <footer>Giorgi Piranishvili</footer>
     </main>
 </body>
+
 <script>
     const form = document.getElementById("event-form");
     const button = document.getElementById("calculate");
     const message = document.getElementById("message");
     const scenarios = document.getElementById("scenarios");
     const warning = document.getElementById("warning");
+    const currencySelect = document.getElementById("currency");
+    const exchangeRate = document.getElementById("exchange-rate");
+    const currencyNote = document.getElementById("currency-note");
+    const scenarioHeading = document.getElementById("scenario-profit-heading");
 
     const results = {
         "Expected attendance": "attendance",
@@ -213,17 +288,62 @@
     button.disabled = false;
     message.textContent = "Enter your event details.";
 
-    function clearResults() {
-        for (const id of Object.values(results)) {
-            document.getElementById(id).textContent = "—";
+    //converts results into the selected currency
+    function renderCurrency() {
+        const currency = currencySelect.value;
+        const rate = exchangeRate.valueAsNumber;
+        exchangeRate.disabled = currency === "EUR";
+        let multiplier = 1;
+        let displayCurrency = "EUR";
+
+        if (currency === "GEL") {
+            if (Number.isFinite(rate) && rate > 0 &&
+                exchangeRate.checkValidity()) {
+                multiplier = rate;
+                displayCurrency = "GEL";
+                currencyNote.textContent = "Exchange rate: 1 EUR = " + rate + " GEL";
+            }
+            else {
+                currencyNote.textContent = "Enter a valid exchange rate results remain in EUR";
+            }
+        }
+        else {
+            currencyNote.textContent = "Financial results are displayed in euros";
         }
 
+        //converts the original monetary values
+        for (const cell of document.querySelectorAll("[data-eur]")) {
+            const originalAmount = Number(cell.dataset.eur);
+            const convertedAmount = originalAmount * multiplier;
+
+            if (cell.closest("#scenarios")) {
+                cell.textContent = convertedAmount.toFixed(2);
+            }
+            else {
+                cell.textContent =
+                    displayCurrency + " " + convertedAmount.toFixed(2);
+            }
+        }
+        scenarioHeading.textContent = "Profit (" + displayCurrency + ")";
+    }
+
+    //updates results
+    currencySelect.addEventListener("change", renderCurrency);
+    exchangeRate.addEventListener("input", renderCurrency);
+    renderCurrency();
+
+    function clearResults() {
+        for (const id of Object.values(results)) {
+            const cell = document.getElementById(id);
+            cell.textContent = "—";
+            delete cell.dataset.eur;
+        }
         scenarios.replaceChildren();
         warning.hidden = true;
         warning.textContent = "";
     }
 
-    form.addEventListener("submit", async function(event) {
+    form.addEventListener("submit", async function (event) {
         event.preventDefault();
         clearResults();
         button.disabled = true;
@@ -242,11 +362,19 @@
             for (const line of lines) {
                 for (const [label, id] of Object.entries(results)) {
                     if (line.startsWith(label + ":")) {
-                        document.getElementById(id).textContent =
-                            line.substring(label.length + 1).trim();
+                        const cell = document.getElementById(id);
+                        const value = line.substring(label.length + 1).trim();
+                        cell.textContent = value;
+                        //stores original amount in euros
+                        if (value.startsWith("EUR ")) {
+                            const amount = Number(value.substring(4));
+                            if (Number.isFinite(amount)) {
+                                cell.dataset.eur = amount;
+                            }
+                        }
                     }
                 }
-                //financial warnings
+
                 if (line.startsWith("Warning:")) {
                     warning.textContent = line;
                     warning.hidden = false;
@@ -254,17 +382,28 @@
                 //attendance scenarios
                 if (/^\s*\d/.test(line) && line.includes("|")) {
                     const values = line.split("|");
+
                     if (values.length === 3) {
                         const row = document.createElement("tr");
-                        for (const value of values) {
+                        for (let i = 0; i < values.length; i++) {
                             const cell = document.createElement("td");
-                            cell.textContent = value.trim();
+                            cell.textContent = values[i].trim();
+
+                            //stores the original scenario profit in euros
+                            if (i === 2) {
+                                const amount = Number(values[i].trim());
+
+                                if (Number.isFinite(amount)) {
+                                    cell.dataset.eur = amount;
+                                }
+                            }
                             row.appendChild(cell);
                         }
                         scenarios.appendChild(row);
                     }
                 }
             }
+            renderCurrency();
             message.textContent = "Forecast calculated successfully";
         } catch (error) {
             message.textContent = "Error: " + error.message;
@@ -274,7 +413,7 @@
     });
 
     //resetting the financial results
-    form.addEventListener("reset", function(event) {
+    form.addEventListener("reset", function (event) {
         if (button.disabled) {
             event.preventDefault();
             return;
@@ -283,4 +422,6 @@
         message.textContent = "Enter your event details";
     });
 </script>
+
 </html>
+
