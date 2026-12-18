@@ -1,0 +1,176 @@
+name: CampusFlow CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check C code
+        run: |
+          gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -fsyntax-only campusflow.c
+
+      - name: Check Python code
+        run: python3 -m py_compile server.py
+
+      - name: Check Bash syntax
+        run: bash -n test.sh
+
+  build-and-test:
+    needs: lint
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: |
+          docker build \
+            --label "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
+            -t campusflow:1.0 .
+
+      - name: Run C unit tests
+        run: |
+          docker run --rm campusflow:1.0 --test | tee test-results.txt
+
+      - name: Run Bash tests
+        run: bash test.sh | tee -a test-results.txt
+
+      - name: Save Docker image
+        run: docker save campusflow:1.0 -o campusflow.tar
+
+      - name: Upload build results
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-output
+          path: |
+            campusflow.tar
+            test-results.txt
+          retention-days: 7
+
+  #checking an application inside Kubernetes
+  kubernetes-test:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download Docker image
+        uses: actions/download-artifact@v4
+        with:
+          name: build-output
+
+      - name: Load Docker image
+        run: docker load -i campusflow.tar
+
+      - name: Create Kubernetes cluster
+        uses: helm/kind-action@v1
+        with:
+          cluster_name: campusflow-ci
+
+      - name: Load image into Kubernetes
+        run: |
+          kind load docker-image campusflow:1.0 --name campusflow-ci
+
+      - name: Execute Kubernetes Jobs
+        run: |
+          kubectl apply -f Job.yaml
+
+          kubectl wait --for=condition=complete \
+            job/campusflow-job \
+            job/campusflow-stress \
+            --timeout=120s
+
+      - name: Verify financial results
+        run: |
+          kubectl logs job/campusflow-job | tee standard.txt
+          kubectl logs job/campusflow-stress | tee stress.txt
+
+          grep -F "Expected profit: EUR 260.00" standard.txt
+          grep -F "Expected profit: EUR 140.00" stress.txt
+
+      - name: Test CronJob
+        run: |
+          kubectl apply -f CronJob.yaml
+
+          kubectl create job campusflow-manual \
+            --from=cronjob/campusflow-cron
+
+          kubectl wait --for=condition=complete \
+            job/campusflow-manual --timeout=120s
+
+          kubectl logs job/campusflow-manual | tee cron.txt
+
+          grep -F "Expected profit: EUR 260.00" cron.txt
+
+      - name: Display Kubernetes status
+        run: |
+          kubectl get jobs
+          kubectl get pods
+          kubectl get cronjobs
+
+      #displays information if Kubernetes fails
+      - name: Failure diagnostics
+        if: failure()
+        run: |
+          kubectl get pods
+          kubectl get jobs
+          kubectl get events
+
+  publish:
+    needs: kubernetes-test
+
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Download Docker image
+        uses: actions/download-artifact@v4
+        with:
+          name: build-output
+
+      - name: Load Docker image
+        run: docker load -i campusflow.tar
+
+      - name: Log in to GitHub Container Registry
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GHCR_TOKEN" | docker login ghcr.io \
+            -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: Publish Docker image
+        run: |
+          REPOSITORY="${GITHUB_REPOSITORY,,}"
+
+          docker tag campusflow:1.0 ghcr.io/$REPOSITORY:1.0
+          docker tag campusflow:1.0 ghcr.io/$REPOSITORY:latest
+
+          docker push ghcr.io/$REPOSITORY:1.0
+          docker push ghcr.io/$REPOSITORY:latest
+
+          
