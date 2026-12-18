@@ -1,0 +1,61 @@
+name: CampusFlow Website CI
+
+#defines when the workflow runs
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  website-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check Python syntax
+        run: python3 -m py_compile server.py
+
+      - name: Check Bash syntax
+        run: bash -n test-web.sh
+
+      #builds the Docker image
+      - name: Build Docker image
+        run: docker build -t campusflow:1.0 .
+
+      #starts the Python server and executes website tests
+      - name: Run website tests
+        shell: bash
+        run: |
+          python3 server.py > server.log 2>&1 &
+          SERVER_PID=$!
+
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+
+          #checks whether the server is ready
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:8000/ > /dev/null; then
+              break
+            fi
+            sleep 1
+          done
+
+          curl -fsS http://127.0.0.1:8000/ > /dev/null
+
+          bash test-web.sh
+
+      #displays server logs if the tests fail
+      - name: Display server logs
+        if: failure()
+        run: |
+          if [ -f server.log ]; then
+            cat server.log
+          fi
+
+          
